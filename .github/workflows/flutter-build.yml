@@ -2,28 +2,47 @@ name: Flutter APK Builder
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
-  build-android:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       
-      - uses: subosito/flutter-action@v2
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.22.0'
           channel: 'stable'
+          cache: true
       
-      - name: Install dependencies
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      
+      - name: Get Flutter Dependencies
         run: flutter pub get
       
-      - name: Generate APK
+      - name: Create Android Folder
+        run: |
+          flutter create --platforms=android .
+          flutter pub get
+      
+      - name: Add Permissions
+        run: |
+          cat >> android/app/src/main/AndroidManifest.xml << 'ANDROIDEOF'
+          <uses-permission android:name="android.permission.INTERNET" />
+          ANDROIDEOF
+      
+      - name: Build APK
         run: flutter build apk --release
       
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: hysym-alumni-app
+          name: alumni-app
           path: build/app/outputs/flutter-apk/app-release.apk
